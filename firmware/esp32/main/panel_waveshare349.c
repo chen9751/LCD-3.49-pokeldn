@@ -15,6 +15,7 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "board_waveshare349.h"
+#include "board_waveshare349_config.h"
 #include "panel.h"
 #include "screen.h"
 #include "scene.h"
@@ -31,7 +32,7 @@ static esp_io_expander_handle_t exio;
 static esp_lcd_panel_io_handle_t io, touch_io;
 static esp_lcd_panel_handle_t lcd;
 static esp_lcd_touch_handle_t touch;
-static SemaphoreHandle_t done;
+static SemaphoreHandle_t done, exio_lock;
 static uint16_t *pixels;
 static bool pending, shown;
 static uint8_t previous[SCREEN_BYTES];
@@ -43,7 +44,10 @@ static const axs15231b_lcd_init_cmd_t init_cmds[] = {
 i2c_master_bus_handle_t board_waveshare349_bus(void) { return sys_bus; }
 bool board_waveshare349_amplifier(bool on)
 {
-    return exio && esp_io_expander_set_level(exio, NS, on ? 1 : 0) == ESP_OK;
+    if (!exio || !exio_lock || xSemaphoreTake(exio_lock, pdMS_TO_TICKS(100)) != pdTRUE) return false;
+    bool ok = esp_io_expander_set_level(exio, NS, on ? 1 : 0) == ESP_OK;
+    xSemaphoreGive(exio_lock);
+    return ok;
 }
 static bool bus_init(int port, int sda, int scl, i2c_master_bus_handle_t *out)
 {
@@ -95,11 +99,16 @@ static bool draw(const uint8_t *frame)
 bool panel_power(uint8_t power)
 {
     if (!exio || power > SCENE_OFF) return false;
-    unsigned duty = power == SCENE_OFF ? 255 : power == SCENE_ON ? 133 : 160;
+    unsigned percent = power == SCENE_OFF ? 0 :
+        power == SCENE_ON ? WAVESHARE349_DEFAULT_BRIGHTNESS : WAVESHARE349_DIM_BRIGHTNESS;
+    unsigned brightness = percent ? 90 + ((percent - 1) * 165 + 49) / 99 : 0;
+    unsigned duty = 255 - brightness;
     OK(ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1, duty));
     OK(ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1));
-    OK(esp_io_expander_set_level(exio, BL, power != SCENE_OFF));
-    return true;
+    if (!exio_lock || xSemaphoreTake(exio_lock, pdMS_TO_TICKS(100)) != pdTRUE) return false;
+    bool ok = esp_io_expander_set_level(exio, BL, percent != 0) == ESP_OK;
+    xSemaphoreGive(exio_lock);
+    return ok;
 }
 static void touch_init(void)
 {
@@ -134,9 +143,10 @@ bool panel_init(void)
     OK(esp_io_expander_set_dir(exio, BL | RST | SYS | NS, IO_EXPANDER_OUTPUT));
     OK(esp_io_expander_set_level(exio, SYS | RST, 1));
     OK(esp_io_expander_set_level(exio, BL | NS, 0));
+    exio_lock = xSemaphoreCreateMutex();
     done = xSemaphoreCreateBinary();
     pixels = heap_caps_malloc(W * ROWS * sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
-    if (!done || !pixels) return false;
+    if (!exio_lock || !done || !pixels) return false;
     const spi_bus_config_t bus = AXS15231B_PANEL_BUS_QSPI_CONFIG(10, 11, 12, 13, 14, W * ROWS * 2);
     OK(spi_bus_initialize(SPI3_HOST, &bus, SPI_DMA_CH_AUTO));
     const esp_lcd_panel_io_spi_config_t cfg = AXS15231B_PANEL_IO_QSPI_CONFIG(9, transfer_done, NULL);

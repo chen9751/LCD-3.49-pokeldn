@@ -6,7 +6,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if defined(POKELDN_DISPLAY_WAVESHARE349V2)
+#define SFX_RATE 24000
+#else
 #define SFX_RATE 16000
+#endif
 
 /* Mono 16-bit samples of `cue` from sample `from`, at most `max` of them; 0 once the cue has ended. */
 size_t sfx_render(uint8_t cue, size_t from, int16_t *out, size_t max);

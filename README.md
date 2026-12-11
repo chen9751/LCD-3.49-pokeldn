@@ -145,3 +145,5 @@ Mystery Gift distributions. Anyone who does so is responsible for obtaining the 
 ## Waveshare ESP32-S3-Touch-LCD-3.49 V2 port
 
 See [board bring-up notes](docs/waveshare349v2.md). Initial USB build via the dedicated GitHub Actions workflow. Hardware validation pending.
+
+V2 boot defaults: brightness **20%**, volume **60%**. See the board notes for the 24 kHz TDM audio path and pending hardware tests.
