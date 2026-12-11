@@ -1,0 +1,36 @@
+name: Import pinned PokéLDN upstream
+on:
+  push:
+    paths:
+      - '.github/workflows/import-upstream.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import upstream history
+        env:
+          UPSTREAM_SHA: adeddb8f5dd54b66cf7121f60c86e24629ff28a9
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch https://github.com/Decryptu/pokeldn.git "$UPSTREAM_SHA"
+          if git merge-base --is-ancestor "$UPSTREAM_SHA" HEAD; then
+            exit 0
+          fi
+          git merge --allow-unrelated-histories --no-commit "$UPSTREAM_SHA"
+          # Keep upstream workflows as reference; do not activate upstream publishing jobs.
+          mkdir -p .github/upstream-workflows
+          for file in .github/workflows/*; do
+            if [ "$file" != ".github/workflows/import-upstream.yml" ]; then
+              git mv "$file" .github/upstream-workflows/
+            fi
+          done
+          git commit -m "Import upstream PokéLDN source and history"
+          git push origin HEAD:main
