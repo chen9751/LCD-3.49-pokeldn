@@ -7,3 +7,11 @@ dependencies:
     version: "==0.21.0~6"
     rules:
       - if: "target == esp32s2"
+  espressif/esp_lcd_axs15231b:
+    version: "2.1.1"
+    rules:
+      - if: "target == esp32s3"
+  espressif/esp_io_expander_tca9554:
+    version: "^2.0.1"
+    rules:
+      - if: "target == esp32s3"

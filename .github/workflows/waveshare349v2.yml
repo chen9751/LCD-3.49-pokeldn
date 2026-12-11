@@ -1,0 +1,28 @@
+name: Waveshare 3.49 V2 firmware
+on:
+  push:
+    paths:
+      - 'firmware/esp32/**'
+      - '.github/workflows/waveshare349v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build USB firmware
+        working-directory: firmware/esp32
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          export POKELDN_DISPLAY=WAVESHARE349V2
+          idf.py -D 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.esp32s3;sdkconfig.defaults.waveshare349v2' set-target esp32s3
+          idf.py -D 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.esp32s3;sdkconfig.defaults.waveshare349v2' build
+          idf.py merge-bin -o "$GITHUB_WORKSPACE/waveshare349v2.bin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waveshare349v2-usb
+          path: waveshare349v2.bin

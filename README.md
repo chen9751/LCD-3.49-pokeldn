@@ -140,3 +140,8 @@ use those trademarks or any other Pokemon intellectual property is granted.
 
 The authors do not endorse using pokeldn for commercial, promotional or branded events, including
 Mystery Gift distributions. Anyone who does so is responsible for obtaining the rights it requires.
+
+
+## Waveshare ESP32-S3-Touch-LCD-3.49 V2 port
+
+See [board bring-up notes](docs/waveshare349v2.md). Initial USB build via the dedicated GitHub Actions workflow. Hardware validation pending.

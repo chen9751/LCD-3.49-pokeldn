@@ -6,7 +6,19 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 
+#if defined(POKELDN_DISPLAY_WAVESHARE349V2)
+#include "board_waveshare349.h"
+#define board_szpi_bus board_waveshare349_bus
+#define board_szpi_amplifier board_waveshare349_amplifier
+#define AUDIO_MCLK 7
+#define AUDIO_BCLK 15
+#define AUDIO_WS 46
+#else
 #include "board_szpi.h"
+#define AUDIO_MCLK 38
+#define AUDIO_BCLK 14
+#define AUDIO_WS 13
+#endif
 #include "scene.h"
 #include "sfx.h"
 #include "speaker.h"
@@ -54,7 +66,7 @@ static bool i2s_start(void)
     i2s_std_config_t std = {
         .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(SFX_RATE),
         .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
-        .gpio_cfg = {.mclk = 38, .bclk = 14, .ws = 13, .dout = 45, .din = I2S_GPIO_UNUSED},
+        .gpio_cfg = {.mclk = AUDIO_MCLK, .bclk = AUDIO_BCLK, .ws = AUDIO_WS, .dout = 45, .din = I2S_GPIO_UNUSED},
     };
     std.clk_cfg.mclk_multiple = I2S_MCLK_MULTIPLE_256;
     return i2s_new_channel(&chan, &s_tx, NULL) == ESP_OK && i2s_channel_init_std_mode(s_tx, &std) == ESP_OK &&
@@ -67,7 +79,7 @@ static void write_chunk(const int16_t *mono, size_t n)
     int16_t frames[2 * CHUNK];
     for (size_t i = 0; i < n; ++i) frames[2 * i] = frames[2 * i + 1] = mono[i];
     size_t written;
-    i2s_channel_write(s_tx, frames, n * 2 * sizeof(int16_t), &written, pdMS_TO_TICKS(100));
+    i2s_channel_write(s_tx, frames, n * 2 * sizeof(int16_t), &written, 100);
 }
 
 static void speaker_task(void *arg)
@@ -97,6 +109,7 @@ bool speaker_start(void)
 {
     if (!codec_start() || !i2s_start()) return false;
     s_cues = xQueueCreate(4, sizeof(uint8_t));
+    if (!s_cues) return false;
     return xTaskCreatePinnedToCore(speaker_task, "speaker", 3072, NULL, 1, NULL, configNUMBER_OF_CORES - 1) == pdPASS;
 }
 
