@@ -191,7 +191,11 @@ class Identity:
     @property
     def kind(self) -> str:
         """The firmware kind this build is, FIRMWARE_BY_KIND's key when the app knows it."""
-        return "radio_ble" if self.ble else f"radio_{self.display}" if self.display else "radio"
+        if self.ble:
+            return "radio_ble"
+        display = self.display
+        # Older Waveshare builds put the board name in the bundled-image selector.
+        return f"radio_{display}" if display and display != "waveshare349v2" else "radio"
 
 
 def ports() -> list[Port]:

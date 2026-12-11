@@ -737,7 +737,10 @@ static void send_info(void)
 #else
 #define LINK_WORD ""
 #endif
-#if defined(POKELDN_DISPLAY_OLED) || defined(POKELDN_DISPLAY_NONE)
+#if defined(POKELDN_DISPLAY_WAVESHARE349V2)
+/* Official clients use display= to select a bundled firmware. Keep this board visible as Wireless. */
+#define DISPLAY_WORD " board=" POKELDN_DISPLAY_NAME
+#elif defined(POKELDN_DISPLAY_OLED) || defined(POKELDN_DISPLAY_NONE)
 #define DISPLAY_WORD ""
 #else
 #define DISPLAY_WORD " display=" POKELDN_DISPLAY_NAME   /* gui/board.py: the image for this board's screen */
