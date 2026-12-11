@@ -11,3 +11,7 @@ USB binary transport: do not enable console/log output. BLE not enabled for init
 Build via Waveshare 3.49 V2 firmware Actions. This port is untested until CI and physical validation pass. Do not flash merged image over existing firmware without backing up settings and partition table.
 
 Defaults: brightness 20%, dim 5%, speaker volume 60% (codec volume API). Centralized in board_waveshare349_config.h. These are boot defaults, not persisted user preferences. Microphone stays unallocated by default. Shared TCA9554 updates are serialized between display and speaker tasks.
+
+### ESP-IDF 6.1 audio build compatibility
+The 1.3.6 codec component failed on `platform/audio_codec_gpio.c`: `driver/gpio.h` missing from its declared dependencies. Pin esp_codec_dev 1.5.11, whose official changelog includes the IDF 6 header dependency fix. Keep upstream IDF 6.1 and the 20% brightness / 60% volume defaults. Revalidate the build and physical audio before marking fixed.
+https://components.espressif.com/components/espressif/esp_codec_dev/versions/1.5.11/changelog
